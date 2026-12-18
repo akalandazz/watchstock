@@ -11,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.dates as mdates  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 
+from . import market  # noqa: E402
 from .config import Stock  # noqa: E402
 from .prices import Quote  # noqa: E402
 
@@ -41,13 +42,6 @@ def calculate(quote: Quote, last_price: float | None) -> Changes:
     )
 
 
-def market_status(quote: Quote, now: datetime) -> str:
-    if quote.session is None:
-        return "n/a"
-    start, end = quote.session
-    return "🟢 Open" if start <= now < end else "🔴 Closed"
-
-
 def format_block(stock: Stock, quote: Quote, changes: Changes, now: datetime) -> str:
     today = changes.today or 0
     arrow = "📈" if today > 0 else "📉" if today < 0 else "➖"
@@ -57,7 +51,7 @@ def format_block(stock: Stock, quote: Quote, changes: Changes, now: datetime) ->
         ("7 days:", changes.week),
     ]
     lines = [f"{arrow} {stock.symbol} · {stock.name}   ${quote.price:,.2f}"]
-    lines.append(f"{'Market:':<18}{market_status(quote, now)}")
+    lines.append(f"{'Market:':<18}{market.status(now)}")
     lines += [
         f"{label:<18}{'n/a' if value is None else f'{value:+.2f}%'}" for label, value in rows
     ]
