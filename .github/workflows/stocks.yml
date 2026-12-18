@@ -1,0 +1,47 @@
+name: Stock prices
+
+on:
+  schedule:
+    # UTC. Covers US market hours in summer and winter; the job skips the rest.
+    - cron: "7 13-21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stocks
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Fetch prices and notify
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        # A manual run sends even when the market is closed.
+        run: python -m watchstock ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+
+      - name: Save price history
+        # Runs after a failure too, so readings that succeeded are kept.
+        if: ${{ !cancelled() }}
+        run: |
+          [ -d data ] || exit 0
+          git add data
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record stock prices"
+          git pull --rebase
+          git push
