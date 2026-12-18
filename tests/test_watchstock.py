@@ -28,7 +28,8 @@ def test_load_stocks_normalises_symbol_and_defaults_name(tmp_path):
 
 @pytest.mark.parametrize(
     "entries",
-    [[], {}, [{}], [{"symbol": "../x"}], [{"symbol": "ANT"}, {"symbol": "ant"}]],
+    [[], {}, [{}], [{"symbol": "../x"}], [{"symbol": "ANT"}, {"symbol": "ant"}]]
+    + [[{"symbol": "ANT", "threshold": bad}] for bad in (-1, "2", True, None, float("nan"))],
 )
 def test_load_stocks_rejects_bad_config(tmp_path, entries):
     with pytest.raises(ValueError):
@@ -111,3 +112,57 @@ def test_one_failing_symbol_does_not_stop_the_others(tmp_path, monkeypatch):
     assert "ANT" in sent[0] and "Could not get prices for: BAD" in sent[0]
     assert photos[0].startswith(b"\x89PNG")
     assert history.last_reading(tmp_path / "data", "ANT") == (QUOTE.time, 110.0)
+
+
+def run_with_last_price(tmp_path, monkeypatch, last_price, threshold, args=()):
+    """Run the job for one stock now at 110, last saved an hour earlier."""
+    write_config(tmp_path, [{"symbol": "ANT", "threshold": threshold}])
+    monkeypatch.setattr(app, "ROOT", tmp_path)
+    monkeypatch.setattr(app, "is_market_window", lambda now: True)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "chat")
+    monkeypatch.setattr(app.prices, "fetch_quote", lambda symbol: QUOTE)
+    sent = []
+    monkeypatch.setattr(app.telegram, "send_message", lambda *a: sent.append(a[2]))
+    monkeypatch.setattr(app.telegram, "send_photo", lambda *a: sent.append(a[2]))
+    if last_price is not None:
+        earlier = QUOTE.time.replace(hour=19)
+        history.append_reading(tmp_path / "data", "ANT", earlier, last_price)
+    assert app.main(list(args)) == 0
+    return sent
+
+
+@pytest.mark.parametrize(
+    ("last_price", "threshold", "notified"),
+    [
+        (100.0, 5, True),  # rose 10%
+        (125.0, 5, True),  # fell 12%
+        (100.0, 10, True),  # exactly at the threshold
+        (108.0, 5, False),  # rose 1.9%
+        (None, 5, True),  # first check
+    ],
+)
+def test_notifies_only_when_the_move_reaches_the_threshold(
+    tmp_path, monkeypatch, last_price, threshold, notified
+):
+    sent = run_with_last_price(tmp_path, monkeypatch, last_price, threshold)
+    assert bool(sent) is notified
+    assert history.last_reading(tmp_path / "data", "ANT") == (QUOTE.time, 110.0)
+
+
+def test_force_ignores_the_threshold(tmp_path, monkeypatch):
+    assert run_with_last_price(tmp_path, monkeypatch, 108.0, 5, ["--force"])
+
+
+def test_failed_send_is_retried_on_the_next_run(tmp_path, monkeypatch):
+    def fail(*args):
+        raise telegram.TelegramError("sendMessage failed")
+
+    run_with_last_price(tmp_path, monkeypatch, 108.0, 5)  # sets up, stays quiet
+    (tmp_path / "data" / "ANT.csv").unlink()
+    history.append_reading(tmp_path / "data", "ANT", QUOTE.time.replace(hour=19), 100)
+    monkeypatch.setattr(app.telegram, "send_message", fail)
+
+    with pytest.raises(telegram.TelegramError):
+        app.main([])
+    assert history.last_reading(tmp_path / "data", "ANT")[1] == 100.0

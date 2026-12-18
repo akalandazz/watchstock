@@ -1,3 +1,3 @@
 [
-  { "symbol": "ANT", "name": "Anthropic" }
+  { "symbol": "ANT", "name": "Anthropic", "threshold": 2 }
 ]

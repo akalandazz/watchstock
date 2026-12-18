@@ -42,26 +42,31 @@ def main(argv: list[str] | None = None) -> int:
     blocks: list[str] = []
     charted = []
     failed: list[str] = []
-    has_new_price = False
+    unsaved = []  # readings to save once their notification has been sent
 
     for stock in load_stocks(ROOT / "stocks.json"):
         try:
             quote = prices.fetch_quote(stock.symbol)
             last = history.last_reading(data_dir, stock.symbol)
             changes = report.calculate(quote, last[1] if last else None)
-            blocks.append(report.format_block(stock, quote, changes, now))
-            charted.append((stock, quote))
-            if last is None or quote.time > last[0]:
-                has_new_price = True
-                if not args.dry_run:
+            # On market holidays there is no new trade, so there is nothing to report.
+            is_new = last is None or quote.time > last[0]
+            moved = changes.since_last is None or abs(changes.since_last) >= stock.threshold
+            notify = args.force or (is_new and moved)
+            if notify:
+                blocks.append(report.format_block(stock, quote, changes, now))
+                charted.append((stock, quote))
+            if is_new and not args.dry_run:
+                if notify:
+                    unsaved.append((stock.symbol, quote))
+                else:
                     history.append_reading(data_dir, stock.symbol, quote.time, quote.price)
         except Exception as error:
             print(f"{stock.symbol}: {type(error).__name__}: {error}", file=sys.stderr)
             failed.append(stock.symbol)
 
-    # On market holidays there is no new trade, so stay quiet.
-    if not (has_new_price or failed or args.force):
-        print("No new prices since the last run.")
+    if not (charted or failed):
+        print("No price moved enough to notify.")
         return 0
 
     if failed:
@@ -74,6 +79,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         for message in messages:
             telegram.send_message(token, chat_id, message)
+
+    # Saved only after sending, so a failed send is retried on the next run.
+    for symbol, quote in unsaved:
+        history.append_reading(data_dir, symbol, quote.time, quote.price)
 
     for start in range(0, len(charted), CHARTS_PER_IMAGE):
         png = report.draw_chart(charted[start : start + CHARTS_PER_IMAGE])

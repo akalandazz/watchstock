@@ -1,6 +1,6 @@
 # watchstock
 
-A GitHub Actions job that fetches stock prices and sends them to a Telegram chat, with a 30-day chart. It runs hourly while the US market is open. Each message says whether the New York Stock Exchange was open or closed when the job ran, and when it next closes or opens.
+A GitHub Actions job that fetches stock prices and sends them to a Telegram chat, with a 30-day chart. It runs hourly while the US market is open, and notifies you only when a price has moved enough since the last check. Each message says whether the New York Stock Exchange was open or closed when the job ran, and when it next closes or opens.
 
 ## Add a stock
 
@@ -8,12 +8,18 @@ Add a line to `stocks.json`, using the Yahoo Finance symbol:
 
 ```json
 [
-  { "symbol": "ANT", "name": "Anthropic" },
+  { "symbol": "ANT", "name": "Anthropic", "threshold": 2 },
   { "symbol": "MSFT", "name": "Microsoft" }
 ]
 ```
 
 The schedule and the `$` sign in messages assume US-listed stocks.
+
+## Notification threshold
+
+`threshold` is the smallest move since the last check, up or down, in percent, that sends a message. Set it for each stock in `stocks.json`. Without it, or with `0`, every new price is sent.
+
+The last check is the previous run, so a slow slide made of moves smaller than the threshold sends nothing. A manual workflow run, or `--force`, ignores the threshold.
 
 ## Setup
 

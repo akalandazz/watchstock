@@ -1,6 +1,7 @@
 """Load the list of stocks to watch."""
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +14,15 @@ SYMBOL_PATTERN = re.compile(r"\^?[A-Z0-9][A-Z0-9.=-]*")
 class Stock:
     symbol: str
     name: str
+    # Smallest move since the last check, in percent, that sends a notification.
+    threshold: float = 0.0
+
+
+def parse_threshold(value: object) -> float:
+    is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    if not is_number or not math.isfinite(value) or value < 0:
+        raise ValueError(f"'threshold' must be a number, 0 or more: {value!r}")
+    return float(value)
 
 
 def load_stocks(path: Path) -> list[Stock]:
@@ -29,5 +39,6 @@ def load_stocks(path: Path) -> list[Stock]:
             raise ValueError(f"Invalid symbol: {entry['symbol']!r}")
         if any(stock.symbol == symbol for stock in stocks):
             raise ValueError(f"Duplicate symbol: {symbol}")
-        stocks.append(Stock(symbol, str(entry.get("name") or symbol)))
+        name = str(entry.get("name") or symbol)
+        stocks.append(Stock(symbol, name, parse_threshold(entry.get("threshold", 0))))
     return stocks
