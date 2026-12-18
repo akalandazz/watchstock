@@ -44,9 +44,34 @@ def test_calculate_changes():
 
 def test_missing_history_shows_as_not_available():
     quote = Quote(QUOTE.price, QUOTE.time, closes=[])
-    text = report.format_block(Stock("ANT", "Anthropic"), quote, report.calculate(quote, None))
-    assert text.count("n/a") == 3
+    text = report.format_block(Stock("ANT", "Anthropic"), quote, report.calculate(quote, None), QUOTE.time)
+    assert text.count("n/a") == 4
     assert "$110.00" in text
+
+
+@pytest.mark.parametrize(
+    ("utc", "expected"),
+    [
+        ((2026, 12, 18, 14, 29), "🔴 Closed"),
+        ((2026, 12, 18, 14, 30), "🟢 Open"),  # the opening bell
+        ((2026, 12, 18, 20, 59), "🟢 Open"),
+        ((2026, 12, 18, 21, 0), "🔴 Closed"),  # the closing bell
+        ((2026, 12, 19, 15, 0), "🔴 Closed"),  # Saturday, Friday's session
+    ],
+)
+def test_market_status(utc, expected):
+    session = (
+        datetime(2026, 12, 18, 14, 30, tzinfo=timezone.utc),
+        datetime(2026, 12, 18, 21, 0, tzinfo=timezone.utc),
+    )
+    quote = Quote(QUOTE.price, QUOTE.time, QUOTE.closes, session)
+    now = datetime(*utc, tzinfo=timezone.utc)
+    text = report.format_block(Stock("ANT", "Anthropic"), quote, report.calculate(quote, None), now)
+    assert f"{'Market:':<18}{expected}" in text
+
+
+def test_market_status_without_session():
+    assert report.market_status(QUOTE, QUOTE.time) == "n/a"
 
 
 def test_history_round_trip(tmp_path):

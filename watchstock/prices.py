@@ -14,6 +14,8 @@ class Quote:
     price: float
     time: datetime  # time of the last trade, timezone-aware
     closes: list[tuple[date, float]]  # daily closes, oldest first
+    # Regular trading hours of the current or most recent session.
+    session: tuple[datetime, datetime] | None = None
 
 
 def fetch_quote(symbol: str) -> Quote:
@@ -34,8 +36,11 @@ def _fetch(symbol: str) -> Quote:
         raise LookupError(f"No price data for {symbol}")
 
     latest = minutes["Close"].dropna()
+    period = ticker.history_metadata.get("currentTradingPeriod") or {}
+    regular = period.get("regular")
     return Quote(
         price=float(latest.iloc[-1]),
         time=latest.index[-1].to_pydatetime(),
         closes=[(day.date(), float(close)) for day, close in daily["Close"].dropna().items()],
+        session=(regular["start"], regular["end"]) if regular else None,
     )

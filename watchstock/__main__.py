@@ -27,7 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="print only; send and save nothing")
     args = parser.parse_args(argv)
 
-    if not args.force and not is_market_window(datetime.now(timezone.utc)):
+    now = datetime.now(timezone.utc)
+    if not args.force and not is_market_window(now):
         print("US market is closed; nothing to do. Use --force to run anyway.")
         return 0
 
@@ -48,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             quote = prices.fetch_quote(stock.symbol)
             last = history.last_reading(data_dir, stock.symbol)
             changes = report.calculate(quote, last[1] if last else None)
-            blocks.append(report.format_block(stock, quote, changes))
+            blocks.append(report.format_block(stock, quote, changes, now))
             charted.append((stock, quote))
             if last is None or quote.time > last[0]:
                 has_new_price = True

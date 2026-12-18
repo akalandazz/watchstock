@@ -1,6 +1,6 @@
 # watchstock
 
-A GitHub Actions job that fetches stock prices and sends them to a Telegram chat, with a 30-day chart. It runs hourly while the US market is open.
+A GitHub Actions job that fetches stock prices and sends them to a Telegram chat, with a 30-day chart. It runs hourly while the US market is open. Each message says whether the market was open or closed when the job ran.
 
 ## Add a stock
 
