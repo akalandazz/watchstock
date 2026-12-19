@@ -1,3 +1,4 @@
 [
-  { "symbol": "ANT", "name": "Anthropic", "threshold": 2 }
+  { "symbol": "ANT", "name": "Anthropic", "threshold": 2 },
+  { "symbol": "SBUX", "name": "Starbucks", "threshold": 2 }
 ]
