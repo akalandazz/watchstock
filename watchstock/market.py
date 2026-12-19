@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pandas_market_calendars as mcal
 
-NEW_YORK = ZoneInfo("America/New_York")
+TBILISI = ZoneInfo("Asia/Tbilisi")
 
 
 def status(now: datetime) -> str:
@@ -15,6 +15,6 @@ def status(now: datetime) -> str:
     )
     upcoming = sessions[sessions["market_close"] > now].iloc[0]
     is_open = upcoming["market_open"] <= now
-    change = upcoming["market_close" if is_open else "market_open"].astimezone(NEW_YORK)
+    change = upcoming["market_close" if is_open else "market_open"].astimezone(TBILISI)
     state = "🟢 Open, closes" if is_open else "🔴 Closed, opens"
-    return f"{state} {change:%a %d %b %H:%M %Z}"
+    return f"{state} {change:%a %d %b %H:%M} Tbilisi"

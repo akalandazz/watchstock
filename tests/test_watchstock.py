@@ -53,13 +53,13 @@ def test_missing_history_shows_as_not_available():
 @pytest.mark.parametrize(
     ("utc", "expected"),
     [
-        ((2026, 12, 18, 14, 29), "🔴 Closed, opens Fri 18 Dec 09:30 EST"),
-        ((2026, 12, 18, 14, 30), "🟢 Open, closes Fri 18 Dec 16:00 EST"),
-        ((2026, 12, 18, 21, 0), "🔴 Closed, opens Mon 21 Dec 09:30 EST"),
-        ((2026, 12, 19, 15, 0), "🔴 Closed, opens Mon 21 Dec 09:30 EST"),  # Saturday
-        ((2026, 12, 24, 15, 0), "🟢 Open, closes Thu 24 Dec 13:00 EST"),  # early close
-        ((2026, 12, 25, 15, 0), "🔴 Closed, opens Mon 28 Dec 09:30 EST"),  # holiday
-        ((2026, 7, 17, 15, 0), "🟢 Open, closes Fri 17 Jul 16:00 EDT"),  # summer time
+        ((2026, 12, 18, 14, 29), "🔴 Closed, opens Fri 18 Dec 18:30 Tbilisi"),
+        ((2026, 12, 18, 14, 30), "🟢 Open, closes Sat 19 Dec 01:00 Tbilisi"),
+        ((2026, 12, 18, 21, 0), "🔴 Closed, opens Mon 21 Dec 18:30 Tbilisi"),
+        ((2026, 12, 19, 15, 0), "🔴 Closed, opens Mon 21 Dec 18:30 Tbilisi"),  # Saturday
+        ((2026, 12, 24, 15, 0), "🟢 Open, closes Thu 24 Dec 22:00 Tbilisi"),  # early close
+        ((2026, 12, 25, 15, 0), "🔴 Closed, opens Mon 28 Dec 18:30 Tbilisi"),  # holiday
+        ((2026, 7, 17, 15, 0), "🟢 Open, closes Sat 18 Jul 00:00 Tbilisi"),  # summer time
     ],
 )
 def test_market_status(utc, expected):
