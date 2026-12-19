@@ -3,7 +3,7 @@ name: Stock prices
 on:
   schedule:
     # UTC. Covers US market hours in summer and winter; the job skips the rest.
-    - cron: "7 13-21 * * 1-5"
+    - cron: "11 13-21 * * 1-5"
   workflow_dispatch:
 
 permissions:
